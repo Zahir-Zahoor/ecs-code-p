@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ECS Demo — Nginx</title>
+  <style>
+    :root {
+      --bg: #0f172a;         /* slate-900 */
+      --card: #111827;       /* gray-900 */
+      --text: #e5e7eb;       /* gray-200 */
+      --muted: #94a3b8;      /* slate-400 */
+      --accent: #22d3ee;     /* cyan-400 */
+      --accent-2: #a78bfa;   /* violet-400 */
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      height: 100%;
+      margin: 0;
+      background: radial-gradient(1200px 600px at 20% 10%, rgba(167,139,250,.15), transparent 60%),
+                  radial-gradient(900px 500px at 80% 20%, rgba(34,211,238,.12), transparent 60%),
+                  var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      line-height: 1.6;
+    }
+    .container {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 20px 48px;
+      display: grid;
+      gap: 28px;
+    }
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      letter-spacing: .4px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .badge {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(34,211,238,.15), rgba(167,139,250,.15));
+      border: 1px solid rgba(148,163,184,.25);
+      color: var(--muted);
+    }
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,.02), rgba(255,255,255,.01));
+      border: 1px solid rgba(148,163,184,.2);
+      border-radius: 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+      overflow: hidden;
+    }
+    .hero {
+      padding: 36px;
+      display: grid;
+      gap: 16px;
+      text-align: center;
+    }
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 4vw, 42px);
+      line-height: 1.2;
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      font-weight: 800;
+    }
+    p.lead {
+      margin: 0 auto;
+      max-width: 60ch;
+      color: var(--muted);
+      font-size: clamp(14px, 2.2vw, 18px);
+    }
+    .actions {
+      margin-top: 10px;
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .btn {
+      padding: 10px 16px;
+      border-radius: 12px;
+      border: 1px solid rgba(148,163,184,.25);
+      background: rgba(2,6,23,.55);
+      color: var(--text);
+      text-decoration: none;
+      font-weight: 600;
+      transition: transform .08s ease, box-shadow .2s ease, border-color .2s ease;
+      cursor: pointer;
+    }
+    .btn:hover { transform: translateY(-1px); border-color: rgba(148,163,184,.45); box-shadow: 0 8px 20px rgba(0,0,0,.25); }
+    .btn.primary {
+      background: linear-gradient(90deg, rgba(34,211,238,.25), rgba(167,139,250,.25));
+      border-color: rgba(167,139,250,.45);
+    }
+    .grid {
+      padding: 20px 24px 28px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .tile {
+      padding: 14px;
+      border-radius: 14px;
+      border: 1px solid rgba(148,163,184,.2);
+      background: rgba(15,23,42,.55);
+    }
+    .tile h3 { margin: 0 0 6px; font-size: 16px; }
+    .tile p { margin: 0; color: var(--muted); font-size: 14px; }
+    footer {
+      margin-top: 10px;
+      padding: 16px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .creator {
+      margin-top: 6px;
+      font-weight: 700;
+      letter-spacing: .6px;
+      color: #e2e8f0;
+    }
+    .pulse {
+      position: relative;
+      display: inline-block;
+    }
+    .pulse::after {
+      content: "";
+      position: absolute;
+      inset: -6px;
+      border-radius: 14px;
+      background: radial-gradient(closest-side, rgba(34,211,238,.22), transparent);
+      filter: blur(6px);
+      opacity: .7;
+      animation: pulse 1.8s infinite ease-in-out;
+      pointer-events: none;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: .35; transform: scale(.98); }
+      50% { opacity: .9; transform: scale(1.02); }
+    }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      background: rgba(2,6,23,.6);
+      border: 1px solid rgba(148,163,184,.2);
+      padding: 2px 6px;
+      border-radius: 8px;
+      font-size: 12px;
+      color: #cbd5e1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <a class="logo" href="#">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+          <path d="M7 13l3 3 7-7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        ECS Demo
+      </a>
+      <span class="badge">Nginx • Fargate • ECR</span>
+    </header>
+
+    <section class="card hero">
+      <h1 class="pulse">Hello from ECS on Nginx</h1>
+      <p class="lead">
+        This static site is built in Docker, pushed to <code>ECR</code>, and deployed to <code>ECS</code> via CodePipeline & CodeBuild.
+      </p>
+      <div class="actions">
+        <a class="btn primary" href="#">It works 🎉</a>
+        <button class="btn" onclick="copyLocation()">Copy URL</button>
+      </div>
+    </section>
+
+    <section class="card grid">
+      <div class="tile">
+        <h3>Container</h3>
+        <p id="containerName">nginx</p>
+      </div>
+      <div class="tile">
+        <h3>Deployed</h3>
+        <p id="deployTime">—</p>
+      </div>
+      <div class="tile">
+        <h3>Region</h3>
+        <p id="region">Auto-detected</p>
+      </div>
+      <div class="tile">
+        <h3>Commit</h3>
+        <p id="commit">Available via <code>IMAGE_TAG</code></p>
+      </div>
+    </section>
+
+    <footer>
+      <div>© <span id="year"></span> ECS Demo. All rights reserved.</div>
+      <div class="creator">Created by ZAHIR</div>
+    </footer>
+  </div>
+
+  <script>
+    // Fill dynamic bits
+    document.getElementById('year').textContent = new Date().getFullYear();
+    document.getElementById('deployTime').textContent = new Date().toLocaleString();
+    function copyLocation() {
+      navigator.clipboard.writeText(window.location.href).then(function() {
+        alert('URL copied!');
+      }, function() {
+        alert('Failed to copy URL');
+      });
+    }
+  </script>
+</body>
+</html>
